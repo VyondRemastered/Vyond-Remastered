@@ -4,7 +4,7 @@ if test -f "$FILE"; then
     echo The package-lock.json file already exists. there is no point of reinstalling any dependecies.
     sleep 9999
 fi
-sudo pacman -S nodejs
+sudo pacman -S nodejs-lts-jod npm
 echo Installing npm dependecies...
 npm install
 echo everything is installed now.
