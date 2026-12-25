@@ -53,11 +53,13 @@ function getFontList() {
             return {
                 id: bareId,
                 tags: v.tags,
-                published: v.published,
+                published: true,
                 title: v.title,
                 enc_asset_id: v.enc_asset_id,
                 fontPath: `/assets/${bareId}.swf`,
-                trayImage: `/assets/${bareId}.png`
+                fontCffPath: `/assets/${bareId}.swf`,
+                trayImage: `/assets/${bareId}.png`,
+                listImage: `/assets/${bareId}.png`
             };
         })
     };

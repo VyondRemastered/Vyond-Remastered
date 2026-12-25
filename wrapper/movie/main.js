@@ -57,10 +57,10 @@ module.exports = {
 	loadZip(mId) {
 		return new Promise((res, rej) => {
 			let filePath = `${folder()}/${mId}.xml`;
-			if (!fs.existsSync(filePath)) rej("Movie doesn't exist.");
+			if (!fs.existsSync(filePath)) return rej("Movie doesn't exist.");
 
 			const buffer = fs.readFileSync(filePath);
-			parse.packXml(buffer, mId).then(res);
+			parse.packXml(buffer, mId).then(res).catch(rej);
 		});
 	},
 	thumb(mId) {

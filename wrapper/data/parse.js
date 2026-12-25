@@ -135,6 +135,41 @@ function name2Font(font) {
 	}
 }
 
+// Puts an imported font (saved as "ugc.<id>" in the movie) into the movie zip,
+// using the same file names as main.js. Built-in fonts are handled separately.
+function addUserFont(zip, fontName, userFonts) {
+	const id = fontName.slice("ugc.".length);
+	if (userFonts.has(id)) return;
+
+	const dir = path.join(__dirname, "../../", process.env.ASSET_FOLDER);
+	const swfPath = path.join(dir, `${id}.swf`);
+	if (!fs.existsSync(swfPath)) {
+		// e.g. the font was deleted after the video was made
+		console.warn("Imported font not found, skipping:", swfPath);
+		return;
+	}
+	fUtil.addToZip(zip, `ugc.font.${id}.swf`, fs.readFileSync(swfPath));
+
+	const info = asset.meta(id).data || {};
+	const font = {
+		id,
+		enc_asset_id: id,
+		title: info.title || `CustomFont${id}`,
+		tags: info.tags || "",
+		published: true,
+		fontPath: `/assets/${id}.swf`,
+		fontCffPath: `/assets/${id}.swf`,
+		trayImage: "",
+		listImage: ""
+	};
+	const thumbPath = path.join(dir, `${id}.png`);
+	if (fs.existsSync(thumbPath)) {
+		fUtil.addToZip(zip, `ugc.font.${id}.png`, fs.readFileSync(thumbPath));
+		font.trayImage = font.listImage = `/assets/${id}.png`;
+	}
+	userFonts.set(id, font);
+}
+
 function meta2Xml(v) {
     if (!v) {
         console.error("meta2Xml received undefined metadata");
@@ -198,6 +233,7 @@ module.exports = {
 
 		const zip = nodezip.create();
 		const themes = { common: true }, assetTypes = {};
+		const userFonts = new Map();
 		var ugcString = `${header}<theme id="ugc" name="ugc">`;
 		fUtil.addToZip(zip, 'movie.xml', xmlBuffer);
 		const xml = new xmldoc.XmlDocument(xmlBuffer);
@@ -356,6 +392,10 @@ module.exports = {
 								const bubble = piece.childNamed('bubble');
 								const text = bubble.childNamed('text');
 								if (text.attr.font == "Arial") continue;
+								if (text.attr.font && text.attr.font.startsWith("ugc.")) {
+									addUserFont(zip, text.attr.font, userFonts);
+									break;
+								}
 								const font = `${name2Font(text.attr.font)}.swf`;
 								const fontSrc = `${source}/go/font/${font}`;
 								fUtil.addToZip(zip, font, fs.readFileSync(fontSrc));
@@ -366,6 +406,10 @@ module.exports = {
 					break;
 				}
 			}
+		}
+
+		if (userFonts.size) {
+			fUtil.addToZip(zip, "custom_font.json", Buffer.from(JSON.stringify([...userFonts.values()])));
 		}
 
 		if (themes.family) {

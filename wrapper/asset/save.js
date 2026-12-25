@@ -35,157 +35,81 @@ function rimraf(dir) {
 	fs.rmdirSync(dir);
 }
 
-function streamToBuffer(r) {
-	return new Promise((res, rej) => {
-		const buffers = [];
-		r.on("data", b => buffers.push(b)).on("end", () => res(Buffer.concat(buffers))).on("error", rej);
-	});
+// Font SWFs are built with mxmlc from an Apache Flex SDK, run through Java.
+// Flex and Java ship with the project, in <project>/flex and <project>/jre.
+// This file lives in <project>/wrapper/asset, so the project is two levels up.
+const PROJECT_DIR = pathModule.resolve(__dirname, "..", "..");
+const FLEX_HOME = pathModule.join(PROJECT_DIR, "flex");
+const JAVA_PATH = findJava(pathModule.join(PROJECT_DIR, "jre"));
+
+// Accepts a plain JRE (jre/bin) or per-platform copies as main.js lays them
+// out (jre/<platform>/<arch>/bin or jre/<platform>/bin).
+function findJava(jreDir) {
+	const exe = process.platform === "win32" ? "java.exe" : "java";
+	const candidates = [
+		pathModule.join(jreDir, process.platform, process.arch, "bin", exe),
+		pathModule.join(jreDir, process.platform, "bin", exe),
+		pathModule.join(jreDir, "bin", exe)
+	];
+	return candidates.find(p => fs.existsSync(p)) || candidates[candidates.length - 1];
 }
 
-// Set this to compc from an Apache Flex SDK install - it ships in the
-// same bin/ folder as mxmlc (e.g. "/opt/flex-sdk/bin/compc" or
-// "C:\\flex-sdk\\bin\\compc.bat").
-// font2swf (SWFTools) cannot be used here - it only writes raw SWF tags
-// (DefineFont2/3), it has no ActionScript/ABC compiler in it, and
-// FontManager.onFontLoaded() requires an actual compiled ActionScript
-// class (FontFileCustom<id> with a static getFont()) inside the SWF.
-//
-// compc, not mxmlc: mxmlc assigns whatever class you compile as the
-// SWF's document/root class, which Flash Player tries to instantiate
-// and attach to the main timeline the instant the SWF loads. Our class
-// extends flash.text.Font, not DisplayObject, so that instantiation is
-// invalid - this is almost certainly what was freezing the player.
-// compc (the Flex "component compiler") builds library-style SWFs with
-// no document class at all, which is the standard, correct way to build
-// a runtime-loaded asset SWF that's only ever queried via
-// applicationDomain.getDefinition(), never displayed on a timeline.
-const COMPC_PATH = process.env.COMPC_PATH || "/opt/flex-sdk/bin/compc";
-
-// compc/mxmlc's default config auto-links the ENTIRE Flex framework
-// (framework.swc etc) for every build, even ones that never reference
-// mx.*. That framework carries its own mx.core.FlexModuleFactory /
-// FlexVersion bootstrap, which runs on load - and since studio.swf
-// already has its own copy active (it's Flex-based too, loading our
-// font into a child of its own ApplicationDomain per FontManager.init()),
-// the second one throws "Compatibility version has already been read."
-//
-// compc turns out to unconditionally auto-generate an
-// IFlexModuleFactory-implementing wrapper as the root class of any
-// library it builds - dropping framework.swc from the library path
-// entirely just breaks the compile, since compc itself needs those
-// interfaces to finish. So instead: keep -library-path restricted to
-// playerglobal.swc (nothing of ours gets embedded from the framework),
-// but add framework.swc via -external-library-path, which makes it
-// available for compc's own type-checking/codegen without embedding its
-// bytecode into our output. At runtime, when the loaded font SWF's
-// child ApplicationDomain can't find FlexModuleFactory locally, it
-// falls through to studio.swf's own already-initialized copy in the
-// parent domain instead of carrying a second, conflicting one.
-const FLEX_SDK_ROOT = process.env.FLEX_SDK_ROOT || pathModule.resolve(pathModule.dirname(COMPC_PATH), "..");
-
-function findPlayerGlobalSwc(sdkRoot) {
-	const playerDir = pathModule.join(sdkRoot, "frameworks", "libs", "player");
-	if (!fs.existsSync(playerDir)) return null;
-	const versions = fs.readdirSync(playerDir)
-		.filter(v => fs.existsSync(pathModule.join(playerDir, v, "playerglobal.swc")))
-		.sort((a, b) => parseFloat(b) - parseFloat(a));
-	return versions.length ? pathModule.join(playerDir, versions[0], "playerglobal.swc") : null;
-}
-
-function findFrameworkLibsDir(sdkRoot) {
-	const p = pathModule.join(sdkRoot, "frameworks", "libs");
-	return fs.existsSync(p) ? p : null;
-}
-
-// Compiles a font file into a SWF containing a FontFileCustom<id> class,
-// matching exactly what FontManager.as's onFontLoaded()/getDefinition()
-// expects: a static getFont() factory returning a Font whose fontName is
-// literally "ugc.<id>" (that's the string isFontLoaded()/updateFontList()
-// key everything off of). Extends flash.text.Font directly rather than
-// mx.core.FontAsset - no Flex framework SWC needed, just a bare SDK.
+// Compiles a TTF/OTF into a SWF whose document class is FontFileCustom<id>.
+// The class extends Sprite, registers the embedded font (named "ugc.<id>")
+// when constructed, and exposes it through a static getFont().
 function compileFontSwf(fontBuffer, id, ext) {
 	return new Promise((resolve, reject) => {
 		const tmpDir = fs.mkdtempSync(pathModule.join(os.tmpdir(), "font-build-"));
 		const className = `FontFileCustom${id}`;
-		const fontSrcPath = pathModule.join(tmpDir, `source.${ext}`);
 		const asPath = pathModule.join(tmpDir, `${className}.as`);
-		const outSwcPath = pathModule.join(tmpDir, `${className}.swc`);
-
+		const swfPath = pathModule.join(tmpDir, `${id}.swf`);
 		const cleanup = () => { try { rimraf(tmpDir); } catch (e) {} };
 
-		fs.writeFileSync(fontSrcPath, fontBuffer);
+		fs.writeFileSync(pathModule.join(tmpDir, `font.${ext}`), fontBuffer);
 		fs.writeFileSync(asPath, `package
 {
-   import mx.core.FontAsset;
-   import flash.text.Font;
+	import flash.display.Sprite;
+	import flash.text.Font;
 
-   [Embed(source="${fontSrcPath.replace(/\\/g, "/")}", fontName="ugc.${id}", mimeType="application/x-font", embedAsCFF="false", unicodeRange="U+0020-007E,U+00A0-00FF")]
-   public class ${className} extends FontAsset
-   {
-      public static function getFont() : Font
-      {
-         return new ${className}();
-      }
-   }
+	[SWF(width="500", height="375", backgroundColor="#ffffff", frameRate="24")]
+	public class ${className} extends Sprite
+	{
+		[Embed(source="font.${ext}",
+			   fontName="ugc.${id}",
+			   mimeType="application/x-font",
+			   embedAsCFF="false")]
+		public static const EmbeddedFont:Class;
+
+		public function ${className}()
+		{
+			super();
+			Font.registerFont(EmbeddedFont);
+		}
+
+		public static function getFont():Class
+		{
+			return EmbeddedFont;
+		}
+	}
 }
 `);
 
-		const playerGlobalPath = findPlayerGlobalSwc(FLEX_SDK_ROOT);
-		const compcArgs = [
-			`-source-path=${tmpDir}`,
-			`-include-classes=${className}`,
-			`-output=${outSwcPath}`,
-			"-static-link-runtime-shared-libraries=true"
+		const args = [
+			`-Dapplication.home=${FLEX_HOME}`,
+			"-jar", pathModule.join(FLEX_HOME, "lib", "mxmlc.jar"),
+			`+flexlib=${pathModule.join(FLEX_HOME, "frameworks")}`,
+			"-static-link-runtime-shared-libraries=true",
+			"-output", swfPath,
+			asPath
 		];
-		if (playerGlobalPath) {
-			// Override (not +=) - this drops framework.swc/textLayout.swc/etc
-			// from the default library path entirely, leaving only the bare
-			// Flash Player API surface our class actually needs.
-			compcArgs.push(`-library-path=${playerGlobalPath}`);
-		} else {
-			console.warn(`Could not locate playerglobal.swc under ${FLEX_SDK_ROOT}/frameworks/libs/player - falling back to compc's default library path, which likely still links the Flex framework and may reproduce the FlexVersion conflict. Set FLEX_SDK_ROOT if your SDK isn't laid out at ${FLEX_SDK_ROOT}.`);
-		}
-		const frameworkLibsDir = findFrameworkLibsDir(FLEX_SDK_ROOT);
-		if (frameworkLibsDir) {
-			// External, not embedded: satisfies compc's own auto-generated
-			// IFlexModuleFactory/ISWFContext wrapper at compile time without
-			// baking framework bytecode into our output SWF. Pointed at the
-			// whole libs/ dir (not just framework.swc) since which SWC
-			// actually contains ISWFContext varies across SDK builds -
-			// compc scans a directory path for all .swc files in it.
-			compcArgs.push(`-external-library-path+=${frameworkLibsDir}`);
-		} else {
-			console.warn(`Could not locate frameworks/libs under ${FLEX_SDK_ROOT} - compc will likely fail to resolve IFlexModuleFactory/ISWFContext. Set FLEX_SDK_ROOT if your SDK isn't laid out at ${FLEX_SDK_ROOT}.`);
-		}
-
-		execFile(COMPC_PATH, compcArgs, { timeout: 60000, cwd: tmpDir }, async (err, stdout, stderr) => {
-			if (err) {
-				cleanup();
-				return reject(new Error(stderr || stdout || err.message));
-			}
+		execFile(JAVA_PATH, args, { timeout: 60000, cwd: tmpDir, maxBuffer: 10 * 1024 * 1024 }, (err, stdout, stderr) => {
 			try {
-				// -output ends in .swc deliberately: that's compc's normal
-				// library-build mode. Pointing -output at .swf instead
-				// switches compc into a special RSL/runtime-module output
-				// mode that forces the root class to implement
-				// IFlexModuleFactory/ISWFContext - unconditionally, even
-				// though our class never uses either. .swc mode has no
-				// such wrapper. It's still a ZIP archive containing
-				// library.swf, catalog.xml, etc - unzip it and pull the
-				// actual SWF back out.
-				const swcBuffer = fs.readFileSync(outSwcPath);
-				const zip = nodezip.unzip(swcBuffer);
-				const libraryEntryName = Object.keys(zip).find(name => name === "library.swf" || name.endsWith("/library.swf"));
-				if (!libraryEntryName) {
-					cleanup();
-					return reject(new Error("compc output did not contain library.swf - got: " + Object.keys(zip).join(", ")));
-				}
-				const swfBuffer = await streamToBuffer(zip[libraryEntryName].toReadStream());
+				if (err) throw new Error(stderr || stdout || err.message);
+				resolve(fs.readFileSync(swfPath));
+			} catch (e) {
+				reject(e);
+			} finally {
 				cleanup();
-				resolve(swfBuffer);
-			} catch (readErr) {
-				cleanup();
-				reject(readErr);
 			}
 		});
 	});
@@ -547,7 +471,12 @@ module.exports = function (req, res, url) {
 						asset.save(buffer, meta);
 						break;
 					} case "font": {
-						if (f.redirect && !fileTypes.font[ext]) {
+						const fontExt = ext.toLowerCase();
+						if (!fileTypes.font[fontExt]) {
+							if (!f.redirect) {
+								res.end(JSON.stringify({status: "error", suc: false, msg: "Only TTF and OTF fonts are supported"}));
+								return;
+							}
 							res.statusCode = 302;
 							res.setHeader("Location", `/error?err=File Type (${ext}) is not supported for font importing. please pick a different file type in order to do font importing.`);
 							res.end();
@@ -557,7 +486,7 @@ module.exports = function (req, res, url) {
 							type: "font",
 							subtype: 0,
 							title: name.substring(0, name.lastIndexOf(".")),
-							ext: ext,
+							ext: fontExt,
 							ptype: "placeable",
 							tId: "ugc"
 						}
@@ -567,10 +496,13 @@ module.exports = function (req, res, url) {
 						// reload) reads fontPath into FontModel.fontPathURI - same field the
 						// reloaded /goapi/getUserFontList/ list needs, so keep both in sync.
 						meta.fontPath = `/assets/${meta.id}.swf`;
+						meta.fontCffPath = meta.fontPath;
+						meta.published = true;
 
 						try {
 							await generateFontThumbnail(buffer, `./_ASSETS/${meta.id}.png`);
 							meta.trayImage = `/assets/${meta.id}.png`;
+							meta.listImage = meta.trayImage;
 						} catch (thumbErr) {
 							// Some uploaded files (e.g. unusual/corrupt font data) opentype.js
 							// can't parse. Don't fail the whole import over a missing thumbnail.
@@ -578,13 +510,12 @@ module.exports = function (req, res, url) {
 						}
 
 						try {
-							// Compiled straight from the same original ttf/otf bytes, before
-							// anything else touches them. font2swf output is NOT accepted
-							// here - see compileFontSwf()'s comment above for why.
-							const swfBuffer = await compileFontSwf(buffer, meta.id, ext);
+							const swfBuffer = await compileFontSwf(buffer, meta.id, fontExt);
 							fs.writeFileSync(`./_ASSETS/${meta.id}.swf`, swfBuffer);
 						} catch (compileErr) {
 							console.error("font swf compilation failed:", compileErr);
+							// Remove the record and files so a broken font is not listed.
+							asset.delete(meta.id);
 							res.end(JSON.stringify({
 								status: "error",
 								suc: false,
