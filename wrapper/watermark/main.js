@@ -28,7 +28,7 @@ module.exports = {
 				fs.writeFileSync(`${folder}/${mId}.txt`, `<watermarks><watermark style="davidscreation"/></watermarks>`);
 				break;
 			} case "0dd9pqDBl5b8": { // any logo that is on the pages folder.
-				fs.writeFileSync(`${folder}/${mId}.txt`, `<watermarks><watermark>/pages/img/list_logo.png</watermark></watermarks>`);
+				fs.writeFileSync(`${folder}/${mId}.txt`, `<watermarks><watermark>/pages/img/list_logo_trans.png</watermark></watermarks>`);
 				break;
 			} default: { // custom watermarks
 				fs.writeFileSync(`${folder}/${mId}.txt`, `<watermarks><watermark>/watermarks/${aId}</watermark></watermarks>`);

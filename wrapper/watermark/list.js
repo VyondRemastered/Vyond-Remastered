@@ -6,7 +6,7 @@ const database = require("../data/database"), DB = new database();
 
 function listWm() {
 	files = wm.list();
-	return `${header}<watermarks><watermark id="0dd9pqDBl5b8" thumbnail="/pages/img/list_logo.png"/>${
+	return `${header}<watermarks><watermark id="0dd9pqDBl5b8" thumbnail="/pages/img/list_logo_trans.png"/>${
 		files.map(v => `<watermark id="${v.id}" thumbnail="/watermarks/${v.id}"/>`).join("")
 	}</watermarks>`;
 }

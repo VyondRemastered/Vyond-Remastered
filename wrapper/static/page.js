@@ -130,7 +130,6 @@ module.exports = function (req, res, url) {
 				type: "application/x-shockwave-flash", width: "100%", height: "100%",
 			};
 			let newFlashvars = {
-				isWixPaid: 1,
 				appCode: "go",
 				collab: 0,
 				ctc: "go",
@@ -144,8 +143,6 @@ module.exports = function (req, res, url) {
 				nextUrl: "/ajax/goVideoList/",
 				page: "",
 				retut: 1,
-				siteId: "11",
-				tray: "custom",
 				tlang: "en_US",
 				ut: 60,
 				apiserver: "/",
@@ -153,47 +150,13 @@ module.exports = function (req, res, url) {
 			};
 			let oldFlashvars = {
 				presaveId: presave,
-				loadas: 0,
-				asId: "",
-				originalId: "",
 				apiserver: "/",
 				clientThemePath: "/static/ad44370a650793d9/<client_theme>",
-				userId: "2292",
-				username: "good bois",
-				uemail: "crazy suitcase",
-				numContact: "0",
 				ut: 60,
-				ve: false,
-				isEmbed: 0,
 				nextUrl: "/ajax/goVideoList/",
 				lid: 0,
-				ctc: "go",
-				themeColor: "black",
 				tlang: "en_US",
-				siteId: "11",
-				templateshow: "false",
-				forceshow: "false",
-				appCode: "go",
-				lang: "en",
-				tmcc: "192",
-				fb_app_url: "/",
-				is_published: "1",
-				is_private_shared: "0",
-				upl: 1,
-				hb: "1",
-				pts: "0",
-				msg_index: "",
-				ad: 0,
-				has_asset_bg: 0,
-				has_asset_char: 0,
-				initcb: "studioLoaded",
 				retut: 0,
-				s3base: "http://localhost:4343/",
-				st: "",
-				uisa: 0,
-				u_info_school: "OjI6a2JxQzN0MFNSKzFTYW4wTENRc01PZ2N6TURkZ0J3OWFmTzRjeW9aS3l1ak04MCtnUE5CUFo3Y0hmT0JDZndlMDlCM1V0VVVfc05pTU41cGVHYXpKOXV4YVpPZG9icHNoMHNHZmtiWjMxRnpTYlFXNDdPNHk0PQ==",
-				tm: "FIN",
-				uplp: 0,
 				isWide: db.resolution || 1,
 				isRetro: db.resolution || 2,
 				isUltra: db.resolution || 3
@@ -245,7 +208,7 @@ module.exports = function (req, res, url) {
 			params = {
 				flashvars: {
 					'apiserver': '/', 'storePath': STORE_URL + '/<store>', 'ut': 60,
-					'autostart': 1, 'isRetro': db.resolution || 2, 'isWide': db.resolution || 1, 'clientThemePath': CLIENT_URL + '/<client_theme>',
+					'autostart': 1, 'isRetro': db.resolution || 2, 'isWide': db.resolution || 1, "tlang": "en_US", 'clientThemePath': CLIENT_URL + '/<client_theme>',
 				},
 				allowScriptAccess: 'always',
 				allowFullScreen: 'true',
@@ -278,6 +241,13 @@ module.exports = function (req, res, url) {
 			};` : ''
 		}
 		info.data = attrs.data
+		Object.assign(info, {
+			swfUrl: SWF_URL,
+			storeUrl: STORE_URL,
+			clientUrl: CLIENT_URL,
+			ccType: config.ccType,
+			browserType: config.browserType
+		});
 		eta.renderFile(`${__dirname}/../views/${filename}`, info, (e, d) => res.end(d))
 	}
 	return true;
