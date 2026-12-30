@@ -266,12 +266,10 @@
 						text = "(Light Mode)";
 						nextValue = "studio_dark";
 						break;
-
 					case "studio_dark":
 						text = "(Dark Mode)";
 						nextValue = "studio";
 						break;
-
 					default:
 						console.warn("Unknown lvmType:", json.lvmType);
 						text = `(${json.lvmType || "Unknown"})`;
@@ -305,12 +303,14 @@
 						text = "(Light Mode)";
 						nextValue = "creator_dark";
 						break;
-
 					case "creator_dark":
 						text = "(Dark Mode)";
+						nextValue = "creator_grey";
+						break;
+					case "creator_grey":
+						text = "(Grey Mode)";
 						nextValue = "creator";
 						break;
-
 					default:
 						console.warn("Unknown ccType:", json.ccType);
 						text = `(${json.ccType || "Unknown"})`;
@@ -344,12 +344,14 @@
 						text = "(Light Mode)";
 						nextValue = "browser_dark";
 						break;
-
 					case "browser_dark":
 						text = "(Dark Mode)";
+						nextValue = "browser_grey";
+						break;
+					case "browser_grey":
+						text = "(Grey Mode)";
 						nextValue = "browser";
 						break;
-
 					default:
 						console.warn("Unknown browserType:", json.browserType);
 						text = `(${json.browserType || "Unknown"})`;
