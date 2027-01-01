@@ -82,7 +82,6 @@
 	</header>
 		<main>
 			<h1>Select a theme</h1>
-
 			<div class="theme" data-has-cc>
 				<a href="http://localhost:4343/go_full?tray=custom">
 					<img src="/pages/img/themes/custom.jpg" alt="Comedy World">
@@ -101,10 +100,34 @@
 					Business Friendly
 				</a>
 			</div>
-			<div class="theme" id="business2015-theme" style="display: none;">
+			<div class="theme" id="business-theme">
 				<a href="http://localhost:4343/go_full?tray=sticklybiz">
 					<img src="/pages/img/themes/sticklybiz.jpg" alt="Stickly Business">
 					Stickly Business
+				</a>
+			</div>
+			<div class="theme" id="business-theme">
+				<a href="http://localhost:4343/go_full?tray=whiteboard">
+					<img src="/pages/img/themes/whiteboard.jpg" alt="Whiteboard Animation">
+					Whiteboard Animation
+				</a>
+			</div>
+			<div class="theme" id="business-theme">
+				<a href="http://localhost:4343/go_full?tray=commoncraft">
+					<img src="/pages/img/themes/commoncraft.jpg" alt="Common Craft">
+					Common Craft
+				</a>
+			</div>	
+			<div class="theme" id="business-theme">
+				<a href="http://localhost:4343/go_full?tray=infographics">
+					<img src="/pages/img/themes/infographics.jpg" alt="Video Infographics">
+					Video Infographics
+				</a>
+			</div>
+			<div class="theme" id="business-theme">
+				<a href="http://localhost:4343/go_full?tray=bizmodels">
+					<img src="/pages/img/themes/bizmodels.jpg" alt="Business Models">
+					Business Models
 				</a>
 			</div>
 			<div class="theme">
@@ -211,11 +234,5 @@
 			const id = charId.val();
 			window.location.href = `./character/creator?original_asset_id=${id}`;
 		}
-		$.getJSON("/api/settings/list", (d) => {
-			if (d.year == "2015") {
-				$("#business-theme").hide();
-				$("#business2015-theme").show()
-			}
-		});
 	</script>
 </html>

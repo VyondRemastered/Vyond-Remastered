@@ -104,7 +104,6 @@
 				<h2>Features</h2>
 				<p>Waveforms: <a id="waveform" title="Update Setting"></a></p>
 				<p>Resolution: <a id="resolution" title="Update Setting" style="color: white;"></a></p>
-                <p>Discord RPC: (Requires a restart after the setting is changed) <a id="rpc" title="Update Setting"></a></p> 
 				<div id="cmdSettings"></div>
 				<div id="devSettings" style="display: none;">
 					<h4>Developer Settings (You all should know what y and n means because you all are devs lol) To access Developer Settings, please type masterkey on the settings.bat file.</h4>
@@ -112,20 +111,12 @@
 					<p>Dry run mode: <a id="dryrun" href="javascript:moreInfo('dryrun')" title="More Info"></a></p>
 					<p>Browser type: <a id="btype" href="javascript:moreInfo('btype')" title="More Info"></a></p>
 				</div>
+				<p>Themelist choice: <a id="themeListType" title="Update Setting" style="color: white";></a></p>
 				<p>LVM Theme: <a id="lvmType" title="Update Setting" style="color: white;"></a></p>
 				<p>CC Theme: <a id="ccType" title="Update Setting" style="color: white;"></a></p>
 				<p>CC Browser Theme: <a id="browserType" title="Update Setting" style="color: white;"></a></p>
 				<p id="stype_p">Studio Type: <a id="stype" title="Update Setting"></a></p>
 				<p id="tutorial-setting" style="display:none">Tutorial: <a id="tutorial" title="Update Setting"></a></p>
-				<p>
-					LVM Year: <select id="year">
-						<option id="2015" value="2015">2015</option>
-						<option id="late_2015" value="late_2015">Late 2015</option>
-						<option id="2016" value="2016" selected>2016 (Default)</option>
-						<option id="2017" value="2017">2017</option>
-						<option id="2018" value="2018">2018</option>
-					</select>
-				</p>
 			</nav>
 		</nav>
 	</main>
@@ -207,18 +198,6 @@
 					document.getElementById('resolution').innerHTML = '14:9';
 					document.getElementById('resolution').href = "javascript:changeSetting('resolution', '1')";
 				}
-				if (d.rpc == "true") {
-                    document.getElementById('rpc').innerHTML = 'ON';
-                    document.getElementById('rpc').href = "javascript:changeSetting('rpc', 'false')";
-					$("#rpc").removeClass("red");
-					$("#rpc").addClass("green");
-					$.post("/api/setDiscordStatus", {status: "Changing some settings"});
-                } else {
-                    document.getElementById('rpc').innerHTML = 'OFF';
-                    document.getElementById('rpc').href = "javascript:changeSetting('rpc', 'true')";
-					$("#rpc").removeClass("green");
-					$("#rpc").addClass("red");
-                }
 				switch (d.studio.filename) {
 					case "studio": {
 						text = "Modified (Default)";
@@ -234,11 +213,7 @@
 				}
 				document.getElementById('stype').href = `javascript:changeStype('${d.studio.filename == "studio" ? 'studio_legacy' : 'studio'}')`;
 				$("#stype").html(text).css("color", "white");
-				$("#year").find(`#${d.year}`).prop("selected", true);
             });
-			$("#year").change(() => {
-				changeSetting('year', $("#year").val())
-			})
 			$.getJSON("/api/env/get", (d) => {
 				if (d.OS_USED != "Windows") {
                     $("#cmdSettings").hide();
@@ -324,6 +299,51 @@
 				if (nextValue) {
 					document.getElementById("ccType").href =
 						`javascript:changeConfigSetting('ccType', '${nextValue}')`;
+				}
+			})
+			.fail((xhr, status, error) => {
+				console.error("Failed to load config:", status, error);
+			});
+
+			$.post("/api/config/get")
+			.done(d => {
+				const json = typeof d === "string" ? JSON.parse(d) : d;
+
+				console.log("Config returned:", json);
+
+				let text = "";
+				let nextValue = "";
+
+			switch (json.themeListType) {
+					case "themelist":
+						text = "Basic Themes";
+						nextValue = "themelist-allthemes";
+						break;
+					case "themelist-allthemes":
+						text = "All Themes";
+						nextValue = "themelist-nobusiness";
+						break;
+					case "themelist-nobusiness":
+						text = "Regular themeslist, but with business themes removed";
+						nextValue = "themelist-all-nobusiness";
+						break;
+					case "themelist-all-nobusiness":
+						text = "All themes excluding business themes";
+						nextValue = "themelist";
+						break;
+					default:
+						console.warn("Unknown themeListType:", json.themListType);
+						text = `(${json.themeListType || "Unknown"})`;
+						break;
+				}
+
+				$("#themeListType")
+					.html(text)
+					.css("color", "white");
+
+				if (nextValue) {
+					document.getElementById("themeListType").href =
+						`javascript:changeConfigSetting('themeListType', '${nextValue}')`;
 				}
 			})
 			.fail((xhr, status, error) => {

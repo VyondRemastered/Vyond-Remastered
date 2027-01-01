@@ -1,56 +1,34 @@
-/* Looking for a written form of the themes list?
-"action"
-"akon"
-"animal"
-"anime"
-"ben10"
-"botdf"
-"bunny"
-"cc_store"
-"chibi"
-"chowder"
-"christmas"
-"common"
-"custom"
-"domo"
-"fullenergy"
-"monkeytalk"
-"monstermsh"
-"ninja"
-"ninjaanime"
-"politic"
-"politics2"
-"retro"
-"sf"
-"space"
-"spacecitizen"
-"startrek"
-"stick"
-"sticklybiz"
-"street"
-"underdog"
-"vietnam"
-"willie"
-*/
-
 const fUtil = require("../fileUtil.js");
+const fs = require("fs");
+const path = require("path");
+const configPath = path.join(__dirname, "../../config.json");
 const folder = process.env.THEME_FOLDER;
-const Database = require("../data/database"); // no 
-const DB = new Database(true);
+
+const themeLists = {
+	"themelist": "themelist.xml",
+	"themelist-allthemes": "themelist-allthemes.xml",
+	"themelist-nobusiness": "themelist-nobusiness.xml",
+	"themelist-all-nobusiness": "themelist-all-nobusiness.xml",
+};
 
 module.exports = function (req, res, url) {
 	if (req.method !== "POST" || url.path !== "/goapi/getThemeList/") return;
 
-	const db = DB.get();
 	res.setHeader("Content-Type", "application/zip");
 
-	const file =
-		db.year === "2016"
-			? `${folder}/themelist.xml`
-			: `${folder}/themelist_2015.xml`;
+	// read on every request so config changes apply without a restart
+	let config = {};
+	try {
+		config = JSON.parse(fs.readFileSync(configPath, "utf8"));
+	} catch (e) {
+		console.error("Could not read config.json:", e.message);
+	}
+
+	// falls back to themelist.xml if themeListType is missing or unrecognized
+	const fileName = themeLists[config.themeListType] || themeLists["themelist"];
 
 	fUtil
-		.zippy(file, "themelist.xml")
+		.zippy(`${folder}/${fileName}`, "themelist.xml")
 		.then((b) => res.end(b))
 		.catch((e) => {
 			res.statusCode = 500;

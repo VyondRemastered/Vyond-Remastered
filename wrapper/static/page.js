@@ -36,13 +36,6 @@ module.exports = function (req, res, url) {
 			title = "Character Creator";
 			filename = "char";
 			let flashvars;
-			attrs = {
-				type: "application/x-shockwave-flash", 
-				id: "char_creator", 
-				width: "960", 
-				height: "600", 
-				style:"display:block;margin-left:auto;margin-right:auto;",
-			};
 			params = {
 				flashvars: {
 					"original_asset_id": query["id"] || "",
@@ -59,18 +52,19 @@ module.exports = function (req, res, url) {
 					"tlang": "en_US",
 					"apiserver": "/",
 					"storePath": STORE_URL + "/<store>",
-					"clientThemePath": CLIENT_URL + "/<client_theme>"
+					"clientThemePath": CLIENT_URL + "/<client_theme>",
+					"animationPath": `/animation/414827163ad4eb60/`
 				},
 				allowScriptAccess: "always",
 			};
-			switch (db.year) {
-				 case "2016": {
-					params.flashvars.storePath = "/store/3a981f5cb2739137/<store>";
-					attrs.data = params.flashvars.bgload = SWF_URL + `/${config.ccType}.swf`;
-					params.flashvars.animationPath = `/animation/414827163ad4eb60/`
-					break;
-				}
-			}
+			attrs = {
+				type: "application/x-shockwave-flash", 
+				data: params.flashvars.bgload = SWF_URL + `/${config.ccType}.swf`,
+				id: "char_creator", 
+				width: "960", 
+				height: "600", 
+				style:"display:block;margin-left:auto;margin-right:auto;",
+			};
 			session.set(params, req);
 			break;
 		}
@@ -80,19 +74,13 @@ module.exports = function (req, res, url) {
 			title = "CC Browser";
 			filename = "char";
 			let flashvars;
-			attrs = {
-				type: "application/x-shockwave-flash",
-				id: "char_creator",
-				width: '100%', 
-				height: '600', 
-				style:'display:block;margin-left:auto;margin-right:auto;',
-			};
 			params = {
 				flashvars: {
 					apiserver: "/",
 					storePath: STORE_URL + "/<store>",
 					clientThemePath: CLIENT_URL + "/<client_theme>",
 					original_asset_id: query["id"] || null,
+					animationPath: `/animation/414827163ad4eb60/`,
 					themeId: "family",
 					ut: 60,
 					appCode: "go",
@@ -109,14 +97,14 @@ module.exports = function (req, res, url) {
 				},
 				allowScriptAccess: "always",
 			};
-			switch (db.year) {
-				 case "2016": {
-					params.flashvars.storePath = "/store/3a981f5cb2739137/<store>";
-					attrs.data = params.flashvars.bgload = SWF_URL + `/${config.browserType}.swf`;
-					params.flashvars.animationPath = `/animation/414827163ad4eb60/`
-					break;
-				}
-			}
+			attrs = {
+				type: "application/x-shockwave-flash",
+				id: "char_creator",
+				width: '100%', 
+				height: '600', 
+				data: params.flashvars.bgload = SWF_URL + `/${config.browserType}.swf`,
+				style:'display:block;margin-left:auto;margin-right:auto;',
+			};
 			session.set(params, req);
 			break;
 		}
@@ -126,9 +114,6 @@ module.exports = function (req, res, url) {
 			title = "Video Editor";
 			filename = db.studio.filename;
 			let flashvars;
-			attrs = {
-				type: "application/x-shockwave-flash", width: "100%", height: "100%",
-			};
 			let newFlashvars = {
 				appCode: "go",
 				collab: 0,
@@ -147,6 +132,8 @@ module.exports = function (req, res, url) {
 				ut: 60,
 				apiserver: "/",
 				clientThemePath: CLIENT_URL + "/<client_theme>",
+				storePath: "/store/3a981f5cb2739137/<store>",
+				animationPath: `/animation/414827163ad4eb60/`,
 			};
 			let oldFlashvars = {
 				presaveId: presave,
@@ -159,7 +146,9 @@ module.exports = function (req, res, url) {
 				retut: 0,
 				isWide: db.resolution || 1,
 				isRetro: db.resolution || 2,
-				isUltra: db.resolution || 3
+				isUltra: db.resolution || 3,
+				storePath: "/store/3a981f5cb2739137/<store>",
+				animationPath: `/animation/414827163ad4eb60/`
 			};
 			switch (filename) {
 				case "studio": {
@@ -170,28 +159,13 @@ module.exports = function (req, res, url) {
 					break;
 				}
 			}
-			switch (db.year) {
-				case "late_2015":
-				case "2015": {
-					flashvars.storePath = "/store/50/<store>";
-					attrs.data = flashvars.bgload = `/animation/a0ecfa2ef0a868c4/go_full_${db.year}.swf`;
-					flashvars.animationPath = `/animation/a0ecfa2ef0a868c4/`
-					break;
-				} case "2016": {
-					flashvars.storePath = "/store/3a981f5cb2739137/<store>";
-					attrs.data = flashvars.bgload = SWF_URL + `/${config.lvmType}.swf`;
-					flashvars.animationPath = `/animation/414827163ad4eb60/`
-					break;
-				} default: {
-					flashvars.storePath = "/store/3a981f5cb2739137/<store>";
-					attrs.data = flashvars.bgload = `/animation/66453a3ba2cc5e1b/go_full_${db.year}.swf`;
-					flashvars.animationPath = `/animation/66453a3ba2cc5e1b/`
-					break;
-				}
-			}
 			params = {
 				flashvars,
 				allowScriptAccess: "always",
+			};
+			attrs = {
+				type: "application/x-shockwave-flash", width: "100%", height: "100%",
+				data: params.flashvars.bgload = SWF_URL + `/${config.lvmType}.swf`,
 			};
 			session.set(params, req);
 			break;
